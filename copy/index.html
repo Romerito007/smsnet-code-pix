@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Copiar código</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background: #050816;
+        color: #f9fafb;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+      }
+      .box {
+        width: 100%;
+        max-width: 360px;
+        padding: 20px 18px;
+        border-radius: 16px;
+        background: #020617;
+        border: 1px solid #1f2937;
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6);
+        text-align: center;
+      }
+      .title {
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+      .code {
+        width: 100%;
+        margin-top: 12px;
+        padding: 10px;
+        border-radius: 10px;
+        border: 1px solid #1f2937;
+        background: #020617;
+        color: #e5e7eb;
+        font-size: 12px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", "Courier New", monospace;
+        resize: none;
+        height: 80px;
+        box-sizing: border-box;
+      }
+      .btn {
+        margin-top: 14px;
+        width: 100%;
+        border: none;
+        border-radius: 999px;
+        padding: 10px 14px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        background: #22c55e;
+        color: #022c22;
+      }
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .status {
+        margin-top: 10px;
+        font-size: 12px;
+        color: #a5b4fc;
+      }
+      .status.error {
+        color: #fca5a5;
+      }
+      .hint {
+        margin-top: 10px;
+        font-size: 11px;
+        color: #9ca3af;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <div id="title" class="title">Copiar código</div>
+
+      <textarea
+        id="code"
+        class="code"
+        readonly
+        placeholder="Nenhum código recebido na URL."
+      ></textarea>
+
+      <button id="copyBtn" class="btn" disabled>Copiar</button>
+
+      <div id="status" class="status"></div>
+
+      <div class="hint">
+        Depois de copiar, abra o app do seu banco ou carteira digital e cole o
+        código na tela de pagamento.
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const params = new URLSearchParams(window.location.search);
+        const pix = params.get("pix");
+        const codeParam = params.get("code");
+
+        const value = pix || codeParam || "";
+        const mode = pix ? "pix" : codeParam ? "code" : "none";
+
+        const titleEl = document.getElementById("title");
+        const codeEl = document.getElementById("code");
+        const btnEl = document.getElementById("copyBtn");
+        const statusEl = document.getElementById("status");
+
+        if (!value) {
+          titleEl.textContent = "Nenhum código recebido";
+          codeEl.value =
+            "Use a URL assim:\n/copy?pix=SEU_CODIGO\nou\n/copy?code=SEU_CODIGO_DE_BARRAS";
+          btnEl.disabled = true;
+          return;
+        }
+
+        if (mode === "pix") {
+          titleEl.textContent = "Copiar código PIX";
+        } else if (mode === "code") {
+          titleEl.textContent = "Copiar código de barras";
+        }
+
+        codeEl.value = value;
+        btnEl.disabled = false;
+
+        async function copy() {
+          statusEl.textContent = "";
+          statusEl.classList.remove("error");
+
+          try {
+            // tenta via Clipboard API
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(value);
+            } else {
+              // fallback: seleciona e usa execCommand
+              codeEl.focus();
+              codeEl.select();
+              const ok = document.execCommand("copy");
+              if (!ok) throw new Error("document.execCommand falhou");
+            }
+
+            statusEl.textContent = "Copiado! Agora cole no seu app do banco.";
+          } catch (err) {
+            console.error(err);
+            statusEl.textContent =
+              "Não consegui copiar automaticamente. Selecione o texto e copie manualmente.";
+            statusEl.classList.add("error");
+          }
+        }
+
+        btnEl.addEventListener("click", copy);
+      })();
+    </script>
+  </body>
+</html>
